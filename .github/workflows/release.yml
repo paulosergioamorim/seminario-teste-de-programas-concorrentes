@@ -1,0 +1,31 @@
+name: Publicar slides
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar com latexmk
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: slides.tex
+
+      - name: Renomear artefato
+        run: cp build/slides.pdf slides-programas-concorrentes.pdf
+
+      - name: Publicar release com o PDF
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: Slides build-${{ github.run_number }}
+          body: PDF gerado a partir do commit ${{ github.sha }}.
+          files: slides-programas-concorrentes.pdf

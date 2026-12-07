@@ -1,0 +1,896 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\lstset{
+  language=Java,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{red!70!black},
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  moredelim=**[is][\color{red}]{@@}{@@}
+}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+\title[Teste de Programas Concorrentes]{Capítulo 9: Teste de Programas Concorrentes}
+\subtitle{Seções 9.1 a 9.8}
+\author{Seminário}
+\institute{}
+\date{\today}
+\titlegraphic{\includegraphics[height=2.2cm]{img/brasao-ufes.pdf}}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ---------------------------------------------------------------
+% Seção 9.1 (3 slides)
+% ---------------------------------------------------------------
+
+\begin{frame}{9.1 Sequencial $\times$ concorrente: determinismo}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Programa sequencial}
+        Comportamento \alert{determinístico}: toda execução com a mesma entrada produz sempre a mesma saída.
+      \end{block}
+      Porque os comandos são executados \textbf{sequencialmente} e os desvios são selecionados deterministicamente, de acordo com o valor de entrada.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Programa concorrente}
+        Comportamento \alert{não determinístico}: a mesma entrada pode produzir \textbf{diferentes saídas corretas}.
+      \end{block}
+      Efeito da \textbf{comunicação}, da \textbf{sincronização} e do \textbf{paralelismo/concorrência} entre os processos ou \textit{threads} do programa.
+    \end{column}
+  \end{columns}
+
+  \vspace{0.8em}
+  \centering
+  \alert{Isso torna a atividade de teste ainda mais complexa.}
+\end{frame}
+
+\begin{frame}{9.1 O que o teste procura e o que reaproveita}
+  \begin{block}{Alvo do teste de programas concorrentes}
+    Identificar erros relacionados à \textbf{comunicação}, ao \textbf{paralelismo} e à \textbf{sincronização}.
+  \end{block}
+  \begin{itemize}
+    \item Os demais tipos de erros, classificados para programas sequenciais (Beizer [6]), \textbf{também devem ser considerados}.
+    \item Krawczyk e Wiszniewski [32] apresentam uma classificação de erros para programas concorrentes (Seção 9.3).
+    \item O conhecimento do teste sequencial pode ser aproveitado, \textbf{com as devidas adaptações}, para definir critérios e ferramentas.
+    \item O capítulo ilustra essas \textbf{contribuições} e as \textbf{limitações} do uso dos critérios sequenciais.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{9.1 Organização do capítulo}
+  \small
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Seção} & \textbf{Conteúdo} \\
+    \midrule
+    9.2 & Principais características dos programas concorrentes (exemplo sequencial $\times$ concorrente) \\
+    9.3 & Tipos de erros comuns em programas concorrentes \\
+    9.4 & Teste estrutural: modelo de teste e critérios de teste \\
+    9.5 & Teste determinístico e não determinístico, e como gerenciá-lo \\
+    9.6 & Teste de mutação para programas concorrentes \\
+    9.7 & Ferramentas de suporte aos critérios de teste \\
+    9.8 & Considerações finais \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Seção 9.2 (6 slides)
+% ---------------------------------------------------------------
+
+\begin{frame}{9.2 Programação concorrente: processos e \textit{threads}}
+  \begin{block}{Definição}
+    Atividade de programar um computador, determinando \textbf{como} e \textbf{quando} tarefas concorrentes serão executadas e irão \textbf{interagir}.
+  \end{block}
+  Não há uma única linha de execução, e sim várias, por meio de processos e/ou \textit{threads} que executam concorrentemente e, potencialmente, interagem. Visão \textbf{bidimensional}: a sequência de cada linha de execução e a interação entre elas.
+
+  \vspace{0.2em}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Processo}
+        Abstração de um programa em execução. Agrupa código-fonte, dados, pilha, registradores de controle (PC, SP, PSW) e de propósito geral, descritores de arquivos abertos e demais informações do estado da execução.
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{\textit{Threads} (\textit{lightweight processes})}
+        Cada processo tem uma ou mais. Compartilham o espaço de endereçamento global e os descritores de arquivos, mas \textbf{não} a pilha e os registradores, necessários para diferenciar as execuções de cada \textit{thread}.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{9.2 Concorrente $\times$ paralelo}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \includegraphics[width=1.05\textwidth]{img/fig-9-1.png}
+
+      {\scriptsize Figura 9.1 do capítulo.}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \small
+      \textbf{Concorrentes:} dois ou mais processos que, em determinado instante, iniciaram suas execuções mas não as terminaram. Vale em monoprocessador multiprogramado e em multiprocessador.
+
+      \vspace{0.4em}
+      \textbf{Pseudoparalelismo:} em (a), só um processo executa por vez. O chaveamento de contexto, na ordem de milissegundos, dá a falsa impressão de paralelismo.
+
+      \vspace{0.4em}
+      \textbf{Paralelos:} mais de um processo concorrente executando no mesmo instante, em sistemas multiprocessados. Caso particular de concorrentes, em (b).
+    \end{column}
+  \end{columns}
+
+  \vspace{0.4em}
+  \footnotesize
+  No capítulo, programação concorrente, distribuída e paralela são \textbf{sinônimos}. Máquinas consideradas: \textbf{SISD} (monoprocessada) e \textbf{MIMD} (vários processadores, memória compartilhada, distribuída ou ambas).
+\end{frame}
+
+\begin{frame}{9.2 Funcionalidades básicas e representação da concorrência}
+  \small
+  A programação concorrente requer, no mínimo: \textbf{(1)} representar um conjunto de tarefas para execução concorrente; \textbf{(2)} gerar e finalizar a execução na forma de processos e/ou \textit{threads}; \textbf{(3)} coordenar e especificar a interação entre eles.
+
+  \vspace{0.4em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Representação implícita}
+        Programa é uma especificação sequencial; a concorrência é gerada por ferramentas a partir do fluxo de execução e de dados. Duas abordagens: \textbf{compiladores que geram código paralelo} e \textbf{linguagens funcionais}.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Representação explícita}
+        O desenvolvedor indica as tarefas concorrentes com primitivas. Pode haver geração \textbf{implícita} de processos (\texttt{forall/doall}, diretivas OpenMP) ou \textbf{explícita}: \texttt{fork/join} (C/Unix), \texttt{pthread\_create} (PThreads), \texttt{MPI\_Comm\_spawn} (MPI).
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.3em}
+  \alert{O capítulo considera a geração explícita, com a notação fork/join.} \texttt{fork} cria filhos; \texttt{join} sincroniza o término com o processo pai. Alternativas, mais estruturadas porém menos flexíveis: \texttt{parbegin/parend} (OCCAM, OpenMP \textit{sections}) e \texttt{doall/forall}.
+\end{frame}
+
+\begin{frame}{9.2 Interação: comunicação e sincronização}
+  \begin{block}{Duas atividades distintas}
+    \textbf{Comunicação:} troca de dados. \textbf{Sincronização:} estabelece uma ordem de execução dos processos/\textit{threads}, garantindo a semântica correta da aplicação.
+  \end{block}
+  \footnotesize
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \textbf{Memória compartilhada:} comunicação \textbf{implícita}, por variáveis compartilhadas. Sincronização \textbf{explícita}, com dois objetivos:
+      \begin{itemize}\setlength{\itemsep}{0pt}
+        \item \textbf{controle de sequência}: ordem de execução de trechos;
+        \item \textbf{exclusão mútua}: acesso controlado às \textit{regiões críticas}, sem acesso simultâneo que deixe variáveis inconsistentes.
+      \end{itemize}
+      Mecanismos: TSL, semáforos, monitores. \alert{O capítulo usa semáforos.} Primitivas: \texttt{pthread\_mutex\_lock/unlock}, \texttt{pthread\_cond\_signal/wait}; em Java, \texttt{lock/unlock}.
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \textbf{Memória distribuída:} espaços de endereçamento distintos; comunicação e sincronização \textbf{não são desassociadas}, ambas pela \textbf{troca de mensagens}. Quem espera um dado já faz sincronização lógica com o transmissor.
+
+      \vspace{0.4em}
+      \textbf{Os dois paradigmas coexistem:} \textit{clusters} de máquinas \textit{multicore} (mensagens entre nós, memória local no nó) e servidores com várias \textit{threads} que compartilham a memória do processo.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{9.2 Passagem de mensagens: \texttt{send}/\texttt{receive}}
+  \small
+  \texttt{send}$\langle$\textit{MsgEnviar, destino}$\rangle$ e \texttt{receive}$\langle$\textit{MsgReceber, origem}$\rangle$: comunicação ponto a ponto. Se \textit{origem} for genérica (\texttt{*} ou $-1$), o recebimento passa a ser \textbf{não determinístico}. Variante \texttt{write/read}: canal lógico estabelecido antes do envio (\textit{sockets} TCP/IP). Coletivas: \texttt{MPI\_Bcast}, \texttt{MPI\_Barrier}, \texttt{MPI\_Gather}.
+
+  \vspace{0.4em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Síncrona $\times$ assíncrona}
+        \textbf{Síncrona:} o \texttt{send} (ou \texttt{receive}) aguarda que o respectivo \texttt{receive} (ou \texttt{send}) seja executado, via confirmações (\textit{ack}).\\
+        \textbf{Assíncrona:} não precisa esperar; por \textit{buffers} do sistema operacional, só há sincronização lógica.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Bloqueante $\times$ não bloqueante}
+        \texttt{send} bloqueante garante que o \textit{buffer} possa ser reutilizado após o retorno. \texttt{receive} bloqueante espera a mensagem chegar.\\
+        \textbf{Não bloqueante:} retorna mesmo sem a mensagem chegar.
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.3em}
+  Duas semânticas não bloqueantes: (1) o retorno indica que a primitiva finalizou, mesmo sem completar a comunicação (\alert{Java \textit{sockets}}); (2) a primitiva segue em \textit{background} e o programador verifica depois (\alert{MPI}: \texttt{MPI\_Test}, \texttt{MPI\_Wait}).
+\end{frame}
+
+\begin{frame}{9.2 Ferramentas de construção e a aplicação \textit{FactorySim}}
+  \small
+  \textbf{Três tipos de ferramentas:} ambientes de paralelização automática (compiladores paralelizadores); linguagens de programação concorrente (CSP, ADA, Java); extensões para linguagens sequenciais, por bibliotecas (MPI, PThreads, OpenMP).
+
+  \vspace{0.4em}
+  \begin{block}{\textit{FactorySim} (FS): exemplo usado nas seções seguintes (Programas 9.1 a 9.3, em Java)}
+    Simula a fabricação de itens requisitados por um cliente a uma fábrica.
+    \begin{itemize}
+      \item Dois processos: \textit{client} (uma \textit{thread}) e \textit{factory} (\textit{thread} principal e \textit{thread worker}); interagem por \textbf{mensagens} (TCP) e \textbf{memória compartilhada}.
+      \item Se a quantidade for $<500$, um repositório de matéria-prima é compartilhado; senão, dois repositórios, um por \textit{thread}.
+      \item Uma \textbf{barreira} (comunicação coletiva todos-para-todos) sincroniza as duas \textit{threads} de \textit{factory}.
+      \item O repositório de produtos é protegido por \textbf{semáforos}.
+    \end{itemize}
+  \end{block}
+  \alert{Defeito inserido de propósito:} o acesso ao repositório de matéria-prima \textbf{não} é protegido (linha 37 do Programa 9.2), para ilustrar como os critérios de teste ajudam a identificá-lo.
+\end{frame}
+
+\begin{frame}[fragile]{9.2 \textit{FactorySim}: o laço e o defeito (Programas 9.2 e 9.3)}
+  \small
+  Cada \textit{thread} de \textit{factory} repete: consome matéria-prima e acrescenta ao repositório de produtos, este protegido por semáforo (\texttt{pLock}).
+
+  \vspace{0.3em}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \textit{Thread} principal (Programa 9.2)
+\begin{lstlisting}
+while (!finished) {
+  if (!myMaterial.isEmpty()) {
+    @@myMaterial.decrement(1);@@
+    pLock.lock();   // f4 wait
+    products.increment(1);
+    pLock.unlock(); // f4 post
+  } else finished = true;
+}
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \textit{Thread} \textit{worker} (Programa 9.3)
+\begin{lstlisting}
+while (!finished) {
+  if (!material.isEmpty()) {
+    @@material.decrement(50);@@
+    pLock.lock();   // f4 wait
+    products.increment(50);
+    pLock.unlock(); // f4 post
+  } else finished = true;
+}
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.3em}
+  \alert{Defeito intencional:} o acesso ao repositório de matéria-prima (em vermelho) fica fora do semáforo. Com menos de 500 unidades, as duas \textit{threads} compartilham o mesmo repositório e disputam a região crítica.
+
+  \vspace{0.2em}
+  {\scriptsize Trecho de \texttt{java/FactorySim.java} (transcrição do exemplo); os rótulos de nó do livro foram omitidos aqui.}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Seção 9.3 (4 slides)
+% ---------------------------------------------------------------
+
+\begin{frame}{9.3 Tipos de erros: o que os critérios precisam evidenciar}
+  Para definir critérios de teste de programas concorrentes, dois pontos importam:
+  \begin{enumerate}
+    \item os \textbf{tipos de erros} que os critérios devem evidenciar (esta seção);
+    \item como \textbf{representar} o programa concorrente para obter as informações dos critérios (Seção 9.4).
+  \end{enumerate}
+
+  \vspace{0.3em}
+  Krawczyk e Wiszniewski [32] definem dois tipos de erros. Dado um caminho $p_x$:
+  \begin{itemize}
+    \item \textbf{Caminho} $p$: ``formado pelo conjunto de nós $p = q_0\, q_1 \ldots q_j$'' (definição de \textit{locking error}, Seção 9.3). Os nós são os do modelo de grafo da Seção 9.4;
+    \item $D(p_x)$: \textbf{domínio de entrada}, isto é, formado pelas entradas que exercitam $p_x$;
+    \item $C(p_x)$: \textbf{computação} de $p_x$, isto é, formada pelas saídas produzidas pela execução de $p_x$.
+  \end{itemize}
+
+  \begin{block}{Erro de observabilidade (\textit{observability error})}
+    Ocorre em um programa $P$ se, para algum caminho $p_i \in P$, existe outro caminho $p_j \in P$ tal que
+    $D(p_i) = D(p_j)$ e $C(p_i) \neq C(p_j)$.
+  \end{block}
+\end{frame}
+
+\begin{frame}{9.3 Observabilidade e travamento}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Erro de observabilidade}
+        Relacionado ao \textbf{ambiente de teste}: durante a execução não é possível prever qual a ordem de execução entre as \textit{threads} ou os processos concorrentes. Assim, um erro que porventura exista \textbf{pode ou não ser revelado}.
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Erro de travamento (\textit{locking error})}
+        Ocorre em $P$ se, para algum caminho $p = q_0 q_1 \ldots q_j$, existe um nó $q_i$ tal que, para o subcaminho $p_s = q_0 \ldots q_i$ com domínio $D(p_s)$, existe ao menos um elemento de $D(p_s)$ para o qual \textbf{todos os predicados avaliados a partir de $q_i$ são falsos}.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{9.3 Exemplo no \textit{FactorySim}: erro de observabilidade}
+  \small
+  O defeito conhecido do FS é classificado como erro de \textbf{observabilidade}.
+
+  \vspace{0.3em}
+  \begin{itemize}
+    \item O acesso a \texttt{myMaterial} (linha 37 do Programa 9.2) não é protegido por semáforo e pode ter \textbf{condição de disputa} com o acesso concorrente da linha 14 do Programa 9.3.
+    \item Mas o repositório \textbf{pode ou não} ser compartilhado entre as \textit{threads} de \textit{factory}, conforme o resultado da estrutura condicional da linha 20 do Programa 9.2 (\textit{texto do livro}).
+    \item O decremento de \texttt{myMaterial} só falha se \textbf{a condição for verdadeira} (repositório compartilhado) \textbf{e, somente então, houver acesso concorrente} nas duas linhas.
+  \end{itemize}
+
+  \vfill
+  {\scriptsize Observação: na listagem impressa do Programa 9.2, a estrutura condicional \texttt{if (amount < 500)} está na linha 21.}
+\end{frame}
+
+\begin{frame}{9.3 Tabela 9.1: principais tipos de erros em programas concorrentes}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{@{}lp{0.62\textwidth}@{}}
+    \toprule
+    \textbf{Tipo de erro} & \textbf{Descrição} \\
+    \midrule
+    \textit{Deadlock} & duas ou mais \textit{threads} bloqueiam uma à outra \\
+    \textit{Livelock} & uma \textit{thread} não consegue terminar a execução ou entrar em uma região crítica por excesso de trabalho ou falta de velocidade \\
+    \textit{Starvation} & uma \textit{thread} nunca é escalonada para ser executada \\
+    Contagem incorreta de \textit{threads} & inicialização incorreta do número de \textit{threads} requeridas, ou do número de permissões no semáforo \\
+    Violação de atomicidade & execução concorrente de várias \textit{threads} violando a atomicidade de uma região do código \\
+    Código desprotegido & região crítica fica desprotegida, e várias \textit{threads} alteram o mesmo dado \\
+    Inconsistência de dados & \textit{threads} com visões diferentes de uma mesma variável \\
+    Erro de sincronização & sincronização não esperada entre \textit{threads} ou processos \\
+    Erro de decomposição & decomposição dos dados e funções para geração dos processos concorrentes \\
+    Erro em passagem de mensagem & uso de função errada (por exemplo, \texttt{receive} bloqueante no lugar de não bloqueante) \\
+    Mensagens perdidas & mensagem enviada a um processo que nunca é recebida \\
+    Erro de comunicação & mensagem errada enviada, ou envio feito a um processo errado \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Seção 9.4 (9 slides)
+% ---------------------------------------------------------------
+
+\begin{frame}{9.4 Teste estrutural: modelos de representação}
+  \small
+  Critérios estruturais usam um \textbf{grafo} para representar o código-fonte (Capítulo 4). Para programas concorrentes, um \textbf{modelo} é necessário para abstrair suas características. As propostas se concentram em dois tipos: modelos baseados em \textbf{estados} e modelos baseados em \textbf{fluxo de controle e de dados}.
+
+  \vspace{0.4em}
+  \scriptsize
+  \begin{tabular}{@{}lp{0.75\textwidth}@{}}
+    \toprule
+    \textbf{Autores} & \textbf{Contribuição} \\
+    \midrule
+    Taylor et al. [67] & \textbf{Grafo de Concorrência}: transição de estados do programa, com as possíveis sincronizações. Suscetível ao problema de \textbf{explosão de estados}. \\
+    Yang e Chung [13] & \alert{\textbf{Grafo de Sincronização}}: comportamento em tempo de execução. \alert{\textbf{Grafo de Processo}}: visão estática, fluxo de controle entre comandos. Uma execução sensibiliza uma \textit{c-rota} e um \textit{c-caminho}; um c-caminho pode possuir mais de uma c-rota. \\
+    Yang et al. [74] & \textbf{GFC} para cada processo concorrente; \textbf{Grafo de Fluxo de Controle Paralelo}: GFCs mais arestas de sincronização (criação de processos e comunicação). Somente variáveis compartilhadas, em Ada. \\
+    Souza et al. [63, 70] & Passagem de mensagem (ponto a ponto, coletivas, persistente, bloqueante e não bloqueante); modelo de fluxo de dados; processos em diferentes espaços de memória. \\
+    Sarmanho et al. [49] & Memória compartilhada (\textit{pthreads}): grafo \textbf{PCFGSM} (\textit{Parallel Control Flow Graph for Shared Memory}), primitivas \textit{post} e \textit{wait}. \\
+    Souza et al. [60] & Processos e \textit{threads} \textbf{juntos}, os dois paradigmas de comunicação. É o modelo adotado no restante da seção. \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{9.4 Modelo de teste de Souza et al. [60]}
+  \begin{alertblock}{Modelo}
+    Considera um número $np$ \textbf{fixo e conhecido} de processos concorrentes criado durante a inicialização da aplicação concorrente. Cada processo $p$ pode executar o mesmo ou um diferente código, mas cada processo possui seu \textbf{próprio espaço de memória}. O programa concorrente $Prog$ é definido por $Prog = p^0, p^1, \ldots p^{np-1}$.
+  \end{alertblock}
+  \small
+  \begin{itemize}
+    \item Cada processo $p^i$ é composto por $nt^i$ \textit{threads}, que compartilham o mesmo espaço de endereçamento: $p^i = t^{i,0}, t^{i,1}, \ldots, t^{i,(nt^i-1)}$.
+    \item Cada \textit{thread} $t^{i,j}$ possui seu $GFC^{p,t}$, construído com os mesmos conceitos do GFC de programas sequenciais: um conjunto de nós $N^{p,t}$ e um conjunto de arestas $E^{p,t}$.
+    \item Notação $n^{p,t}_i$: $n$ é o nó, $p$ o processo e $t$ a \textit{thread}. \textbf{Cada nó corresponde a um conjunto de comandos executados sequencialmente em cada \textit{thread}.}
+    \item $GFC^p$ (por processo $p$): composto pelos $GFC^{p,t}$ (para $t = 0..nt-1$) e pelo conjunto de arestas de sincronização entre as \textit{threads} de $p$, denominado $E^p_{sync}$. $N^p$ é o conjunto de todos os nós de $p$, e $E^p$ o de todas as arestas, incluindo $E^p_{sync}$ e $E^{p,t}$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{9.4 GFCP: Grafo de Fluxo de Controle Paralelo}
+  O $GFCP$ de $Prog$ é composto por todos os $GFC^p$ (para $p = 0..np-1$) e pelas arestas de \textbf{comunicação e sincronização entre os processos}. $N$ e $E$ são os conjuntos de nós e arestas do GFCP. As arestas se classificam em:
+
+  \vspace{0.3em}
+  \begin{itemize}
+    \item \textbf{\textit{intrathreads}} ($E^{p,t}$): arestas internas a uma \textit{thread} $t$;
+    \item \textbf{\textit{interthreads}} ($E^p_{sync}$): comunicação entre duas \textit{threads} de um processo $p$;
+    \item \textbf{intraprocessos} ($E^p$): arestas internas a um processo $p$, com $E^p = E^p_{sync} \cup \bigcup_{t=0}^{nt^p-1} E^{p,t}$;
+    \item \textbf{interprocessos} ($E_{sync}$): comunicação entre dois processos concorrentes.
+  \end{itemize}
+
+  \vspace{0.4em}
+  \begin{block}{Formalmente}
+    \centering $N = \bigcup_{p=0}^{np-1} N^p$ \quad e \quad $E = E_{sync} \cup \bigcup_{p=0}^{np-1} E^p$.
+  \end{block}
+\end{frame}
+
+\begin{frame}{9.4 Primitivas de comunicação e sincronização nos nós}
+  \small
+  É preciso identificar o tipo de primitiva de comunicação e sincronização do programa [59] e agrupá-las, de modo que durante o teste sejam requeridos \textbf{somente os pares que de fato podem ocorrer}.
+
+  \vspace{0.3em}
+  \begin{itemize}
+    \item $N_{sync}$: subconjunto de nós que contêm primitivas de comunicação e/ou sincronização.
+    \item $F = \{f_0, f_1, \ldots f_{nf-1}\}$: $nf$ grupos de primitivas, classificadas de acordo com a sua semântica.
+    \item $B = \{'BS', 'NS', 'BR', 'NR', 'BSR', 'NSR'\}$:
+  \end{itemize}
+
+  \vspace{0.2em}
+  \centering
+  \begin{tabular}{ll}
+    BS = \textit{send} bloqueante & NS = \textit{send} não bloqueante \\
+    BR = \textit{receive} bloqueante & NR = \textit{receive} não bloqueante \\
+    BSR = \textit{send-receive} bloqueante & NSR = \textit{send-receive} não bloqueante \\
+  \end{tabular}
+
+  \vspace{0.3em}
+  \raggedright
+  Um nó em $N_{sync}$ é uma \textbf{tripla} $(n^{p,t}_i, f_g, b_u)$, com $f_g \in F$ e $b_u \in B$. Criação e finalização de \textit{threads} e estabelecimento de conexões (TCP) são consideradas, no modelo, um tipo virtual de \textit{send/receive}.
+\end{frame}
+
+\begin{frame}{9.4 Caminhos no GFCP}
+  \small
+  \begin{block}{Caminho \textit{intrathread} $\pi^{p,t}$}
+    No $GFC^{p,t}$ de uma \textit{thread} $t$, é aquele que contém \textbf{somente arestas $E^{p,t}$}: $\pi^{p,t} = (n_1^{p,t}, n_2^{p,t}, \ldots, n_m^{p,t})$, onde $(n_i^{p,t}, n_{i+1}^{p,t}) \in E^{p,t}$.
+  \end{block}
+  \begin{block}{Caminho \textit{interthread} $\Pi^p$}
+    No $GFC^p$, contém \textbf{pelo menos uma aresta \textit{interthread}}: $\Pi^p = (\pi^{p,t_1}, \pi^{p,t_2}, \pi^{p,t_3}, \ldots \pi^{p,t_n}, S^p)$. $S^p$ é o conjunto de pares de sincronização executado, de forma que toda aresta $(n_x^{p,t_k}, n_y^{p,t_l}) \in S^p$ faz parte de $E^p_{sync}$.
+  \end{block}
+  \begin{block}{Caminho interprocesso $\Pi$}
+    No GFCP, contém \textbf{pelo menos uma aresta interprocesso}: $\Pi = (\Pi^0, \Pi^2, \ldots \Pi^i, S)$. $S$ é o conjunto de pares de sincronização entre processos executados no caminho $\Pi$, tal que $S \in E_{sync}$.
+  \end{block}
+  \scriptsize O caminho de execução contém os nós executados em cada \textit{thread} dos processos, juntamente com as sincronizações que ocorreram.
+\end{frame}
+
+\begin{frame}{9.4 Definições e usos de variáveis}
+  \scriptsize
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \textbf{Definição.} Uma variável $x$ é definida quando um valor é armazenado na sua posição de memória (lado esquerdo da atribuição ou passada por referência). Em programas concorrentes, um novo tipo: a definição decorrente da execução de uma primitiva de comunicação ou sincronização, como um \textit{receive}. Há dois tipos de variáveis definidas: \textbf{passagem de mensagem} ou \textbf{variáveis compartilhadas}.
+
+      \vspace{0.3em}
+      $D^p$: conjunto de todas as variáveis do processo $p$. $D^p_{shared} \subseteq D^p$: as variáveis compartilhadas presentes em $p$.
+
+      \vspace{0.3em}
+      \textbf{Variáveis alocadas dinamicamente:} abordagem conservadora, considerando que toda variável apontada por um objeto faz parte de $D^p$. Desvantagem: gera um conjunto maior de elementos não executáveis. Vantagem: garante a cobertura de todos os casos.
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \textbf{Tipos de definição (Orso et al. [42]):}
+      \begin{itemize}\setlength{\itemsep}{0pt}
+        \item \textit{d-def} (definição definitiva): par $\langle n^{p,t}, d\rangle$, com $d \in D^p$ definida no nó $n^{p,t}$;
+        \item \textit{i-def} (potencial definição): par $\langle n^{p,t}, d\rangle$, tal que no nó existe uma potencial definição de $d \in D^p$.
+      \end{itemize}
+      \textbf{Tipos de usos:}
+      \begin{itemize}\setlength{\itemsep}{0pt}
+        \item \textit{c-uso} (computacional): em uma computação, relacionado a um nó $n^{p,t}$;
+        \item \textit{p-uso} (predicativo): em condição ou predicado de fluxo de controle, ou seja, em aresta \textit{intrathreads};
+        \item \textit{m-uso} (comunicacional): em comandos de sincronização/comunicação por troca de mensagens, em arestas \textit{interthreads} $\in E^p_{sync}$ ou interprocessos $\in E_{sync}$.
+      \end{itemize}
+      Não se aplica o \textbf{caminho livre de definição} a variáveis compartilhadas, dada a sua natureza dinâmica [49].
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{9.4 Associações requeridas pelos critérios estruturais}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Associação} & \textbf{Tripla} & \textbf{O que captura} \\
+    \midrule
+    c-uso & $\langle n_1^{p,t}, n_2^{p,t}, d\rangle$ & aspecto sequencial (\textit{intrathreads}) \\
+    p-uso & $\langle n_1^{p,t}, (n_2^{p,t}, n_3^{p,t}), d\rangle$ & aspecto sequencial (\textit{intrathreads}) \\
+    m-uso & $\langle n_1^{p,t_1}, (n_i^{p,t_1}, n_j^{k,t_2}), d\rangle$ & comunicação por mensagem \\
+    s-c-uso & $\langle n_i^{p,t_1}, n_j^{p,t_2}, d\rangle$, $d \in D^p_{shared}$ & c-uso de variável compartilhada \\
+    s-p-uso & $\langle n_0^{p,t_1}, (n_i^{p,t_2}, n_j^{p,t_2}), d\rangle$, $d \in D^p_{shared}$ & p-uso de variável compartilhada \\
+    intra-m-uso & $\langle n_1^{p,t_1}, (n_i^{p,t_1}, n_j^{p,t_2}), d\rangle$, aresta $\in E^p_{sync}$ & comunicação entre \textit{threads} de um mesmo processo \\
+    inter-m-uso & $\langle n_1^{p,t_1}, (n_i^{p,t_1}, n_j^{k,t_2}), d\rangle$, aresta $\in E_{sync}$ & comunicação entre diferentes processos \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.4em}
+  Em todas, $\langle n_1, d\rangle$ é uma \textit{d-def} ou \textit{i-def} e existe um \textbf{caminho livre de definição} com relação a $d$ (nas associações com variáveis compartilhadas, esse conceito não se aplica).
+\end{frame}
+
+\begin{frame}{9.4.1 Critérios estruturais de teste}
+  \small
+  Família de critérios baseada nos trabalhos para programas paralelos com passagem de mensagens [63] e com memória compartilhada [49], adaptados para os dois paradigmas.
+
+  \vspace{0.3em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Fluxo de controle}
+        Cada GFC pode ser testado individualmente com Todos-Nós e Todas-Arestas.
+        \begin{itemize}\setlength{\itemsep}{0pt}
+          \item \textbf{Todos-Nós}: todos os nós de $N$ exercitados ao menos uma vez.
+          \item \textbf{Todas-Arestas}: todas as arestas de $E$.
+          \item \textbf{Todos-Nós-sync}: todos os nós de $N_{sync}$.
+          \item \textbf{Todas-Arestas-sync}: todas as arestas de $E_{sync}$ e $E^p_{sync}$ ($p = 0..np-1$).
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Fluxo de dados}
+        \begin{itemize}\setlength{\itemsep}{0pt}
+          \item \textbf{Todos-Usos}: associações c-uso, p-uso, m-uso, s-c-uso e s-p-uso.
+          \item \textbf{Todos-m-Usos}: associações m-uso.
+          \item \textbf{Todos-s-Usos}: associações s-c-uso e s-p-uso.
+          \item \textbf{Todos-intra-Usos}: associações intra-m-uso.
+          \item \textbf{Todos-inter-Usos}: associações inter-m-uso.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.3em}
+  {\scriptsize Cada critério requer que os elementos sejam exercitados \textbf{pelo menos uma vez pelo conjunto de casos de teste}.}
+\end{frame}
+
+\begin{frame}{9.4.2 Exemplo de aplicação: \textit{FactorySim}}
+  \scriptsize
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Dados do GFCP (Tabela 9.2).} $np = 2$; $Prog = \{p^0, p^1\}$; $p^0 = \{t^{0,0}\}$; $p^1 = \{t^{1,0}, t^{1,1}\}$.\\
+      $N^{0,0} = \{n_0^{0,0} \ldots n_5^{0,0}\}$; $N^{1,0} = \{n_0^{1,0} \ldots n_{25}^{1,0}\}$; $N^{1,1} = \{n_0^{1,1} \ldots n_{13}^{1,1}\}$.
+
+      \vspace{0.3em}
+      \textbf{Figura 9.2.} Um GFC por \textit{thread}; nós são os comandos rotulados por \texttt{/*n*/}. Arestas sólidas: \textit{intrathreads}; tracejadas: \textit{interthreads} e interprocessos. A aresta $(n_0^{0,0}, n_2^{1,0})$ é um \textit{send/receive} virtual (conexão TCP). $(n_{10}^{1,0}, n_0^{1,1})$ é a criação da \textit{thread} $t^{1,1}$, e $(n_{12}^{1,1}, n_{21}^{1,0})$ a espera por sua finalização.
+
+      \vspace{0.3em}
+      Os caminhos percorridos por um caso de teste \textbf{podem ser diferentes a cada execução} (não determinismo); a Seção 9.5 propõe abordagens de execução determinística.
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{alertblock}{Como o defeito é revelado}
+        Os critérios \textbf{todos-usos} e \textbf{todos-s-usos} requerem associações \textit{s-c-uso} e \textit{s-p-uso}, entre elas a associação $(n_{15}^{1,0}, n_6^{1,1}, d14)$, em que 15 é o rótulo do repositório de matéria-prima.
+
+        O defeito é revelado quando se executa um caso de teste com \textbf{quantidade de itens menor que 500}: as duas \textit{threads} acessam concomitantemente o repositório, levando a inconsistência nos dados produzidos.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \vfill
+  \scriptsize Observação: o livro escreve ``as duas \textit{threads} do processo $p^0$'' neste ponto; segundo os dados da Tabela 9.2, as duas \textit{threads} são $t^{1,0}$ e $t^{1,1}$, do processo $p^1$ (\textit{factory}).
+\end{frame}
+
+\begin{frame}{9.4.2 Figura 9.2: GFCP do programa \textit{FactorySim}}
+  \centering
+  \includegraphics[height=15.2cm,angle=90]{img/fig-9-2-gfcp.jpg}
+
+  {\scriptsize Arestas sólidas: \textit{intrathreads}. Tracejadas: \textit{interthreads} e interprocessos. Nós: comandos rotulados por \texttt{/*n*/}.}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Seção 9.5 (5 slides)
+% ---------------------------------------------------------------
+
+\begin{frame}{9.5 Execução não determinística e \textit{SYN-sequences}}
+  \footnotesize
+  Com um dado de teste $d$, \textbf{diferentes caminhos de execução} podem ocorrer, devido às possibilidades de sincronização entre os processos ou \textit{threads}.
+
+  \vspace{0.3em}
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \textbf{Figura 9.3:} quatro \textit{timestamps} para uma aplicação com quatro processos (\textit{Exec1} a \textit{Exec4}). Os processos $P_1$ a $P_4$ são linhas verticais; as linhas tracejadas são as sincronizações entre as primitivas \textit{send} e \textit{receive}.
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      Cada execução é caracterizada por uma sequência de sincronização, a \alert{\textit{SYN-sequence}}. O exemplo mostra execuções não determinísticas com o \textbf{mesmo dado de teste} $d$ e \textbf{diferentes} \textit{SYN-sequences}.
+    \end{column}
+  \end{columns}
+
+  \vspace{0.3em}
+  \centering
+  \includegraphics[width=0.8\textwidth]{img/fig-9-3.png}
+
+  {\scriptsize Figura 9.3 --- Exemplo de sincronizações na execução de processos concorrentes.}
+
+  \vspace{0.2em}
+  \raggedright
+  \alert{Essas possibilidades não caracterizam necessariamente situações de erro}, porém, durante o teste, é imprescindível avaliar o comportamento do programa para \textbf{todas} as \textit{SYN-sequences} possíveis.
+\end{frame}
+
+\begin{frame}{9.5 Teste não determinístico}
+  \small
+  \begin{block}{Executar a aplicação várias vezes}
+    Forma de tentar executar diferentes \textit{SYN-sequences} de maneira não determinística: executar a aplicação várias vezes, na tentativa de que outras \textit{SYN-sequences} ocorram.
+  \end{block}
+  \begin{alertblock}{Limitação}
+    Apesar de simples, experimentos indicam que \textbf{execuções repetidas de um programa concorrente nem sempre executam diferentes \textit{SYN-sequences}}.
+  \end{alertblock}
+  \begin{block}{Alternativa explorada: inserir \textit{delays}}
+    Inserir \textit{delays} (ou comandos \textit{sleep}) em pontos específicos dos processos ou \textit{threads}, com o tempo determinado aleatoriamente [65, 73]. Força-se uma mudança de contexto, que afeta diretamente a ordem de execução e aumenta a probabilidade de que outras \textit{SYN-sequences} ocorram.
+  \end{block}
+  Essas técnicas aumentam o número de diferentes \textit{SYN-sequences} executadas, entretanto \alert{algumas são executadas muitas vezes e algumas podem nunca ocorrer, tornando esse teste ineficiente}.
+\end{frame}
+
+\begin{frame}{9.5 Teste determinístico}
+  \small
+  \textbf{Objetivo:} executar sequências de sincronizações específicas durante o teste [10]. Funciona assim:
+  \begin{itemize}
+    \item seleciona um conjunto de teste $(X, S)$, em que $X$ representa um dado de teste do programa concorrente $CP$ e $S$, uma sequência de sincronização de $CP$;
+    \item compara a saída obtida com a esperada, analisando a \textbf{executabilidade} de $S$ com $X$.
+  \end{itemize}
+  A entrada do teste não é somente um dado, mas também a sequência de sincronização que se deseja executar.
+
+  \vspace{0.3em}
+  \begin{alertblock}{Vantagens em relação ao teste não determinístico}
+    \begin{itemize}\setlength{\itemsep}{2pt}
+      \item permite a escolha cuidadosa de quais \textit{SYN-sequences} executar, podendo ser usado para testar caminhos específicos no $CP$;
+      \item pode auxiliar a identificar \textit{SYN-sequences} \textbf{válidas, porém impossíveis de execução} devido a um erro no programa; o teste não determinístico executa somente as possíveis, e esse tipo de erro não seria detectado;
+      \item permite \textbf{reexecutar} determinada \textit{SYN-sequence} após a correção do programa, avaliando o comportamento com base em execuções anteriores.
+    \end{itemize}
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}{9.5 Teste de alcançabilidade (\textit{reachability testing})}
+  \footnotesize
+  Durante o teste determinístico buscam-se todas as \textit{SYN-sequences} possíveis, garantindo que todas sejam executadas pelo menos uma vez, com algum tipo de execução controlada.
+
+  \vspace{0.2em}
+  \begin{columns}[T]
+    \begin{column}{0.36\textwidth}
+      \begin{block}{Análise estática}
+        Permite determinar todas as \textit{SYN-sequences}. Limitação principal: muitas são \textbf{não executáveis}, e isso não pode ser identificado automaticamente.
+      \end{block}
+    \end{column}
+    \begin{column}{0.62\textwidth}
+      \begin{alertblock}{Teste de alcançabilidade [27, 35]}
+        Abordagem \textbf{dinâmica}, capaz de executar todas as \textit{SYN-sequences} possíveis para dada entrada, sem análise estática. Execução \textbf{parcialmente determinística}: determinística até um ponto, depois não determinística. Dada uma \textit{SYN-sequence} parcial $S_1$, o programa executa uma $S_2$ da qual $S_1$ é prefixo. $S_2$ é analisada e as \textbf{condições de disputa} são identificadas, para gerar novas \textit{SYN-sequences}.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.2em}
+  \textbf{Exemplo (Figura 9.3).} As sincronizações de \textit{Exec1} representam a \textit{SYN-sequence} $S_1$. Há condição de disputa entre $s1$ e $s2$ em relação a $r1$ e $r2$, e entre $s3$ e $s4$ em relação a $r3$ e $r4$. Forçando de forma determinística os pares $(s1, r2)$ e $(s2, r1)$, e deixando as demais sincronizações não determinísticas, gera-se $S_2$, que pode ser \textit{Exec3} ou \textit{Exec4}.
+
+  \vspace{0.2em}
+  \alert{\textit{Race variant}} de uma \textit{SYN-sequence}: nova \textit{SYN-sequence} em que uma condição de disputa entre os pares de sincronização é identificada e alterada. Contém uma ou mais sincronizações diferentes da original e \textbf{todas são sempre executáveis}. A abordagem executa todas as \textit{race variants} identificadas de $S_1$.
+\end{frame}
+
+\begin{frame}{9.5 Abordagem híbrida e arquivos de rastro}
+  \scriptsize
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Souza et al. [62]: alcançabilidade + critérios}
+        Executar todas as sincronizações pode ser impraticável (tempo e custo). Abordagem híbrida: o \textbf{teste de alcançabilidade é usado juntamente com os critérios de teste}, e a cobertura dos critérios guia a evolução da alcançabilidade.
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item O programa é executado não deterministicamente pelos casos de teste e as sincronizações cobertas são obtidas.
+          \item As variantes das sincronizações são executadas para atingir a cobertura máxima, cobrindo elementos requeridos ainda não executados.
+        \end{itemize}
+        Não executa todas as sincronizações existentes, mas \textbf{garante que as necessárias para atender aos critérios sejam cobertas}. O critério é a medida para determinar quais sincronizações serão executadas, diminuindo o custo sem perder a maneira sistemática de testar.
+      \end{block}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Batista [4]: arquivos de rastro}
+        Algoritmos para gerar arquivos de rastro e executar deterministicamente programas Java com memória compartilhada (semáforos) e passagem de mensagens. Executam no nível de aplicação, sem privilégios de sistema.
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item Toda execução (determinística ou não) gera um arquivo de rastro com as \textit{SYN-sequences} e os fluxos de controle e de dados.
+          \item A execução determinística segue o rastro, guiada por um relógio lógico global (\textit{timestamp}). Serve de base para o \textit{replay} e para gerar novas \textit{SYN-sequences}.
+          \item Novos transmissores são obtidos estaticamente do critério \textbf{Todas-Arestas}; cada um gera um novo rastro parcial. Podem ser não executáveis; um \textit{deadlock} é encerrado por um \textit{timeout}.
+        \end{itemize}
+        \textbf{Duas políticas:} (1) só elementos requeridos \textbf{ainda não cobertos}: reduz significativamente o custo, mas impede certas sequências; (2) elementos requeridos \textbf{mesmo já cobertos}: maior custo, mas cobre mais sequências.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Seção 9.6 (4 slides)
+% ---------------------------------------------------------------
+
+\begin{frame}{9.6 Teste de mutação em programas concorrentes}
+  \footnotesize
+  Os conceitos do teste de mutação sequencial (Capítulo 5) se aplicam em grande parte, mas novas questões precisam ser exploradas.
+
+  \begin{alertblock}{Principal problema: analisar o comportamento dos mutantes}
+    O programa pode apresentar diferentes resultados corretos. Um mutante com comportamento diferente do original \textbf{não significa necessariamente que está morto}: pode ser outro comportamento esperado (não determinismo).
+  \end{alertblock}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Programas sequenciais}
+        $M$ executado com $t$ deve ser morto se seu comportamento for diferente do esperado pela especificação do original. Equivale a comparar o resultado de $M$ com $t$ ao de $P$ com $t$, pois $P$ já foi executado com $t$.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Programas concorrentes}
+        É necessário comparar o \textbf{conjunto de todos os resultados possíveis} de $M$ com $t$ em relação ao de $P$ com $t$. Em geral, \alert{não é possível conhecer todo o comportamento possível} de um programa concorrente para determinada entrada.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.3em}
+  \textbf{DEMT (\textit{Deterministic Execution Mutation Testing}), Carver [8]:} (1) geram-se \textit{SYN-sequences} aleatórias por execução não determinística de $P$; resultado diferente do esperado: $P$ contém defeito. (2) Senão, geram-se os mutantes e aplica-se a execução determinística em cada um, com o par $(X, S)$. O mutante \textbf{morre} se não conseguir executar $S$ ou se apresentar resultado diferente do programa em teste.
+\end{frame}
+
+\begin{frame}{9.6 DEMT: o problema da executabilidade de $S$}
+  \small
+  \begin{alertblock}{Problema}
+    Um mutante pode apresentar uma sequência $S$ \textbf{executável para o mutante, mas não executável para $P$}, e para matá-lo é necessário executar $S$.
+  \end{alertblock}
+  \textbf{Solução sugerida pelos autores:} incluir no dado de teste a expectativa de $S$ ser executável, a condição de finalização de $P$ e a saída esperada. $(X, S)$ pode ser descrito por uma das quatro tuplas:
+
+  \vspace{0.3em}
+  \centering
+  $(fea, nt)$ \quad $(fea, at)$ \quad $(inf, nt)$ \quad $(inf, at)$
+
+  \vspace{0.3em}
+  \raggedright
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Significado}
+        \textit{fea} = executável (\textit{feasible}); \textit{inf} = não executável (\textit{infeasible}).\\
+        \textit{nt} = finalização normal; \textit{at} = finalização anormal.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Critério de morte}
+        Os mutantes morrem caso a tupla resultante seja \textbf{diferente do programa original} em relação à executabilidade, à condição de término ou à saída.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{9.6 Outras propostas: operadores e tratamento do não determinismo}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{@{}p{0.2\textwidth}p{0.75\textwidth}@{}}
+    \toprule
+    \textbf{Autores} & \textbf{Contribuição} \\
+    \midrule
+    Offutt et al. [41] & Três operadores para tarefas concorrentes em \textbf{Ada}, modificando \textit{accept}, \textit{entry} e \textit{select}. Calcula um conjunto aproximado $\Omega$, subconjunto dos resultados possíveis de $P(t)$, executando $P(t)$ várias vezes. $M$ é distinguido se produzir no mínimo um resultado $M(t) \notin \Omega$. \\
+    Silva-Barradas [56] & Operadores para os comandos de concorrência de \textbf{Ada} (\textit{accept}, \textit{entry}). \alert{Análise de mutantes comportamental}: considera a saída $t$ e a sequência de comandos executados $s$; duas execuções de $P$ com mesma entrada e sequência geram a mesma saída, $P(t, s)$. $M$ é distinguido se: 1) $M(t, s) \neq P(t, s)$; ou 2) $M$ não pode reproduzir $s$. \\
+    Delamaro et al. [16] & Operadores para concorrência e sincronização em \textbf{Java}; cobrem a maioria dos aspectos e geram poucos mutantes. Para o não determinismo, consideram [56]. \\
+    Delamaro [15] & Reproduz a execução por instrumentação, com \textit{record and playback}: grava a sequência de sincronização na primeira execução e a segue na reexecução. \\
+    Giacometti et al. [19] & Proposta inicial para passagem de mensagem em \textbf{PVM}: erros no fluxo de dados entre processos, no empacotamento de mensagens, na sincronização e no paralelismo. Indicam tratar o não determinismo como em [56]. \\
+    Bradbury et al. [7] & \textbf{Java (J2SE 5.0)}, cinco grupos: parâmetros de métodos concorrentes; ocorrência de chamadas (remover, substituir, trocar); palavras-chave (adicionar, remover); e regiões críticas (deslocar, expandir, diminuir, dividir). \\
+    Silva et al. [54] & Operadores para \textbf{MPI}, em três grupos: funções coletivas; funções ponto a ponto; e todas as funções MPI. \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{9.6 DEMT adaptado e MET para MPI}
+  \scriptsize
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{DEMT adaptado, Silva et al. [53]}
+        Emprega o teste determinístico (DET) e o teste de alcançabilidade:
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item alcançabilidade gera todas as \textit{SYN-sequences} a partir de $X$; novas entradas são adicionadas conforme é preciso melhorar o escore de mutação;
+          \item o teste determinístico força cada mutante com cada \textit{SYN-sequence} do original;
+          \item o mutante \textbf{morre} se não executa a sequência ou apresenta resultado diferente do original.
+        \end{itemize}
+        \alert{Problemas:} (1) pode não ser possível matar alguns mutantes, pois pode ser necessária uma $S$ executável para o mutante e não para $P$ (como em Carver [8]); (2) forçar os mutantes a reproduzir a execução do original \textbf{não é efetivo}: grande parte morre por não conseguir exercitar a sequência do original.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{MET, Silva et al. [55], inspirado em Offutt [41]}
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item o teste de alcançabilidade gera todas as sequências a partir de $X$;
+          \item cada mutante é executado \textbf{não deterministicamente} com o caso de teste, e a saída é comparada ao \textbf{conjunto de saídas} do original;
+          \item o mutante morre se o resultado \textbf{não estiver contido} nesse conjunto.
+        \end{itemize}
+        \alert{Problema remanescente:} o mutante pode permanecer vivo porque a parte mutada não foi executada. Duas abordagens:
+        \begin{enumerate}\setlength{\itemsep}{1pt}
+          \item usar a alcançabilidade para gerar todo o conjunto de saídas possíveis de cada mutante sobrevivente e compará-lo com o do original;
+          \item aplicar MET nos sobreviventes para obter \textit{SYN-sequences} diferentes e, assim, resultados diferentes.
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Seção 9.7 (1 slide) e 9.8 (1 slide)
+% ---------------------------------------------------------------
+
+\begin{frame}{9.7 Ferramentas de apoio ao teste}
+  \scriptsize
+  As técnicas de teste foram adaptadas e ferramentas de apoio foram desenvolvidas (Tabela 9.5 lista as principais, por técnica e paradigma: MC, memória compartilhada; PM, passagem de mensagem).
+  \vspace{0.2em}
+
+  \renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{@{}p{0.2\textwidth}p{0.76\textwidth}@{}}
+    \toprule
+    \textbf{Técnica} & \textbf{Ferramentas citadas no texto} \\
+    \midrule
+    Estrutural (9.7.1) & \textbf{ValiPar} [64] (critérios da Seção 9.4), instanciada em \textbf{ValiPVM}, \textbf{ValiMPI}, \textbf{ValiPthread} e \textbf{ValiJava}; \textbf{STEPS} [33], \textbf{Dellapasta} [74]; \textbf{MonitoringTool} [29] (critério \textit{k-tuplas de comandos de concorrência}, em C). \\
+    Mutação (9.7.2) & \textbf{MutMut} [20], \textbf{ConMan} [7], \textbf{CCmutator} [34] (\textit{PThreads}), \textbf{Comutation} [21] (mutação seletiva), \textbf{ValiMut} [55] (MPI, com MET adaptada). \\
+    Baseada em modelos (9.7.3) & Verificação de modelos: \textbf{Inspect} [75], \textbf{Magic} [11], \textbf{SPIN} [25], \textbf{MPISpin} [52], \textbf{Bandera} [17], \textbf{CHESS} [38]; \textbf{TSG} [9] (Ada). \\
+    Condições de disputa e \textit{deadlock} (9.7.4) & \textbf{MultiRace} [46], \textbf{Carisma} [76], \textbf{RaceZ} [51], \textbf{MPIRace-Check} [44]; \textit{deadlock}: \textbf{Gadara}, \textbf{Marmot}, \textbf{UPC-Check} [71, 31, 14]; \textbf{Javapathfinder -- JPF} [26]. \\
+    Determinístico (9.7.5) & \textbf{Dejavu} [12], \textbf{Dthreads} [68], \textbf{SPY Layer} [5], \textbf{BugNet} [39]. \\
+    Execução simbólica (9.7.6) & \textbf{MultiOtter} [69]; \textbf{LCT} [30] e \textbf{Jcute} [50] (\textit{Concolic testing}). \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  \alert{Nível de maturidade:} revisões da literatura [37, 1] mostram que grande parte das ferramentas são apenas \textbf{provas de conceito} propostas na academia. Ferramentas de apoio ao teste de software concorrente em escala industrial ainda são escassas.
+\end{frame}
+
+\begin{frame}{9.8 Considerações finais}
+  \scriptsize
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{block}{Principais desafios, em relação a programas sequenciais}
+        \begin{itemize}\setlength{\itemsep}{0pt}
+          \item desenvolver técnicas de análise estática;
+          \item detectar situações não desejadas: erros de sincronização, comunicação, fluxo de dados e \textit{deadlock};
+          \item reproduzir uma execução com a mesma entrada e forçar a execução de um caminho na presença de não determinismo;
+          \item gerar uma representação do programa concorrente que capture as informações pertinentes ao teste;
+          \item investigar a aplicação de critérios sequenciais;
+          \item reprojetar critérios de fluxo de dados (troca de mensagens e variáveis compartilhadas);
+          \item reduzir o custo do teste, pois o número de elementos a testar aumenta exponencialmente;
+          \item gerar automaticamente dados de teste;
+          \item explorar eficientemente o espaço de \textit{interleaving} de eventos.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Soluções e critérios}
+        As pesquisas já apresentam algumas soluções. Algumas são mais dispendiosas, como a execução determinística, mas os resultados são muito promissores. Os critérios apresentados indicam que \textbf{é factível considerar os critérios definidos para programas sequenciais} para testar programas concorrentes. Ainda são necessários estudos para avaliar a complexidade e os aspectos complementares dos critérios propostos.
+      \end{block}
+      \begin{alertblock}{Ferramentas}
+        Grande número de ferramentas, com destaque para detecção de erros e teste baseado em modelos. A maior parte representa \textit{provas de conceito}; as de caráter industrial são raras e muitas vezes apresentam custo elevado. A transferência de tecnologia da academia para a indústria permanece um desafio, e é imprescindível maior interação entre academia e indústria, para criar um ciclo de realimentação de necessidades.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Anexo: programa FactorySim completo
+% ---------------------------------------------------------------
+
+\appendix
+
+\begin{frame}[fragile]{Anexo: \textit{FactorySim} completo (1/5)}
+  \lstset{basicstyle=\ttfamily\fontsize{5}{5.6}\selectfont, numbers=left, numberstyle=\tiny\color{gray}, xleftmargin=1.6em, frame=none, breaklines=true, breakindent=0pt}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+\lstinputlisting[firstline=1,lastline=26,firstnumber=1]{java/FactorySim.java}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+\lstinputlisting[firstline=27,lastline=52,firstnumber=27]{java/FactorySim.java}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Anexo: \textit{FactorySim} completo (2/5)}
+  \lstset{basicstyle=\ttfamily\fontsize{5}{5.6}\selectfont, numbers=left, numberstyle=\tiny\color{gray}, xleftmargin=1.6em, frame=none, breaklines=true, breakindent=0pt}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+\lstinputlisting[firstline=53,lastline=78,firstnumber=53]{java/FactorySim.java}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+\lstinputlisting[firstline=79,lastline=104,firstnumber=79]{java/FactorySim.java}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Anexo: \textit{FactorySim} completo (3/5)}
+  \lstset{basicstyle=\ttfamily\fontsize{5}{5.6}\selectfont, numbers=left, numberstyle=\tiny\color{gray}, xleftmargin=1.6em, frame=none, breaklines=true, breakindent=0pt}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+\lstinputlisting[firstline=105,lastline=130,firstnumber=105]{java/FactorySim.java}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+\lstinputlisting[firstline=131,lastline=156,firstnumber=131]{java/FactorySim.java}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Anexo: \textit{FactorySim} completo (4/5)}
+  \lstset{basicstyle=\ttfamily\fontsize{5}{5.6}\selectfont, numbers=left, numberstyle=\tiny\color{gray}, xleftmargin=1.6em, frame=none, breaklines=true, breakindent=0pt}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+\lstinputlisting[firstline=157,lastline=182,firstnumber=157]{java/FactorySim.java}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+\lstinputlisting[firstline=183,lastline=208,firstnumber=183]{java/FactorySim.java}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Anexo: \textit{FactorySim} completo (5/5)}
+  \lstset{basicstyle=\ttfamily\fontsize{5}{5.6}\selectfont, numbers=left, numberstyle=\tiny\color{gray}, xleftmargin=1.6em, frame=none, breaklines=true, breakindent=0pt}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+\lstinputlisting[firstline=209,lastline=234,firstnumber=209]{java/FactorySim.java}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+\lstinputlisting[firstline=235,lastline=252,firstnumber=235]{java/FactorySim.java}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}
