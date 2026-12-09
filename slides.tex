@@ -67,8 +67,8 @@
     Identificar erros relacionados à \textbf{comunicação}, ao \textbf{paralelismo} e à \textbf{sincronização}.
   \end{block}
   \begin{itemize}
-    \item Os demais tipos de erros, classificados para programas sequenciais (Beizer [6]), \textbf{também devem ser considerados}.
-    \item Krawczyk e Wiszniewski [32] apresentam uma classificação de erros para programas concorrentes (Seção 9.3).
+    \item Os demais tipos de erros, classificados para programas sequenciais (Beizer), \textbf{também devem ser considerados}.
+    \item Krawczyk e Wiszniewski apresentam uma classificação de erros para programas concorrentes (Seção 9.3).
     \item O conhecimento do teste sequencial pode ser aproveitado, \textbf{com as devidas adaptações}, para definir critérios e ferramentas.
     \item O capítulo ilustra essas \textbf{contribuições} e as \textbf{limitações} do uso dos critérios sequenciais.
   \end{itemize}
@@ -280,7 +280,7 @@ while (!finished) {
   \end{enumerate}
 
   \vspace{0.3em}
-  Krawczyk e Wiszniewski [32] definem dois tipos de erros. Dado um caminho $p_x$:
+  Krawczyk e Wiszniewski definem dois tipos de erros. Dado um caminho $p_x$:
   \begin{itemize}
     \item \textbf{Caminho} $p$: ``formado pelo conjunto de nós $p = q_0\, q_1 \ldots q_j$'' (definição de \textit{locking error}, Seção 9.3). Os nós são os do modelo de grafo da Seção 9.4;
     \item $D(p_x)$: \textbf{domínio de entrada}, isto é, formado pelas entradas que exercitam $p_x$;
@@ -360,17 +360,17 @@ while (!finished) {
     \toprule
     \textbf{Autores} & \textbf{Contribuição} \\
     \midrule
-    Taylor et al. [67] & \textbf{Grafo de Concorrência}: transição de estados do programa, com as possíveis sincronizações. Suscetível ao problema de \textbf{explosão de estados}. \\
-    Yang e Chung [13] & \alert{\textbf{Grafo de Sincronização}}: comportamento em tempo de execução. \alert{\textbf{Grafo de Processo}}: visão estática, fluxo de controle entre comandos. Uma execução sensibiliza uma \textit{c-rota} e um \textit{c-caminho}; um c-caminho pode possuir mais de uma c-rota. \\
-    Yang et al. [74] & \textbf{GFC} para cada processo concorrente; \textbf{Grafo de Fluxo de Controle Paralelo}: GFCs mais arestas de sincronização (criação de processos e comunicação). Somente variáveis compartilhadas, em Ada. \\
-    Souza et al. [63, 70] & Passagem de mensagem (ponto a ponto, coletivas, persistente, bloqueante e não bloqueante); modelo de fluxo de dados; processos em diferentes espaços de memória. \\
-    Sarmanho et al. [49] & Memória compartilhada (\textit{pthreads}): grafo \textbf{PCFGSM} (\textit{Parallel Control Flow Graph for Shared Memory}), primitivas \textit{post} e \textit{wait}. \\
-    Souza et al. [60] & Processos e \textit{threads} \textbf{juntos}, os dois paradigmas de comunicação. É o modelo adotado no restante da seção. \\
+    Taylor et al. & \textbf{Grafo de Concorrência}: transição de estados do programa, com as possíveis sincronizações. Suscetível ao problema de \textbf{explosão de estados}. \\
+    Yang e Chung & \alert{\textbf{Grafo de Sincronização}}: comportamento em tempo de execução. \alert{\textbf{Grafo de Processo}}: visão estática, fluxo de controle entre comandos. Uma execução sensibiliza uma \textit{c-rota} e um \textit{c-caminho}; um c-caminho pode possuir mais de uma c-rota. \\
+    Yang et al. & \textbf{GFC} para cada processo concorrente; \textbf{Grafo de Fluxo de Controle Paralelo}: GFCs mais arestas de sincronização (criação de processos e comunicação). Somente variáveis compartilhadas, em Ada. \\
+    Souza et al. & Passagem de mensagem (ponto a ponto, coletivas, persistente, bloqueante e não bloqueante); modelo de fluxo de dados; processos em diferentes espaços de memória. \\
+    Sarmanho et al. & Memória compartilhada (\textit{pthreads}): grafo \textbf{PCFGSM} (\textit{Parallel Control Flow Graph for Shared Memory}), primitivas \textit{post} e \textit{wait}. \\
+    Souza et al. & Processos e \textit{threads} \textbf{juntos}, os dois paradigmas de comunicação. É o modelo adotado no restante da seção. \\
     \bottomrule
   \end{tabular}
 \end{frame}
 
-\begin{frame}{9.4 Modelo de teste de Souza et al. [60]}
+\begin{frame}{9.4 Modelo de teste de Souza et al.}
   \begin{alertblock}{Modelo}
     Considera um número $np$ \textbf{fixo e conhecido} de processos concorrentes criado durante a inicialização da aplicação concorrente. Cada processo $p$ pode executar o mesmo ou um diferente código, mas cada processo possui seu \textbf{próprio espaço de memória}. O programa concorrente $Prog$ é definido por $Prog = p^0, p^1, \ldots p^{np-1}$.
   \end{alertblock}
@@ -402,7 +402,7 @@ while (!finished) {
 
 \begin{frame}{9.4 Primitivas de comunicação e sincronização nos nós}
   \small
-  É preciso identificar o tipo de primitiva de comunicação e sincronização do programa [59] e agrupá-las, de modo que durante o teste sejam requeridos \textbf{somente os pares que de fato podem ocorrer}.
+  É preciso identificar o tipo de primitiva de comunicação e sincronização do programa e agrupá-las, de modo que durante o teste sejam requeridos \textbf{somente os pares que de fato podem ocorrer}.
 
   \vspace{0.3em}
   \begin{itemize}
@@ -451,7 +451,7 @@ while (!finished) {
       \textbf{Variáveis alocadas dinamicamente:} abordagem conservadora, considerando que toda variável apontada por um objeto faz parte de $D^p$. Desvantagem: gera um conjunto maior de elementos não executáveis. Vantagem: garante a cobertura de todos os casos.
     \end{column}
     \begin{column}{0.45\textwidth}
-      \textbf{Tipos de definição (Orso et al. [42]):}
+      \textbf{Tipos de definição (Orso et al.):}
       \begin{itemize}\setlength{\itemsep}{0pt}
         \item \textit{d-def} (definição definitiva): par $\langle n^{p,t}, d\rangle$, com $d \in D^p$ definida no nó $n^{p,t}$;
         \item \textit{i-def} (potencial definição): par $\langle n^{p,t}, d\rangle$, tal que no nó existe uma potencial definição de $d \in D^p$.
@@ -462,7 +462,7 @@ while (!finished) {
         \item \textit{p-uso} (predicativo): em condição ou predicado de fluxo de controle, ou seja, em aresta \textit{intrathreads};
         \item \textit{m-uso} (comunicacional): em comandos de sincronização/comunicação por troca de mensagens, em arestas \textit{interthreads} $\in E^p_{sync}$ ou interprocessos $\in E_{sync}$.
       \end{itemize}
-      Não se aplica o \textbf{caminho livre de definição} a variáveis compartilhadas, dada a sua natureza dinâmica [49].
+      Não se aplica o \textbf{caminho livre de definição} a variáveis compartilhadas, dada a sua natureza dinâmica.
     \end{column}
   \end{columns}
 \end{frame}
@@ -490,7 +490,7 @@ while (!finished) {
 
 \begin{frame}{9.4.1 Critérios estruturais de teste}
   \small
-  Família de critérios baseada nos trabalhos para programas paralelos com passagem de mensagens [63] e com memória compartilhada [49], adaptados para os dois paradigmas.
+  Família de critérios baseada nos trabalhos para programas paralelos com passagem de mensagens e com memória compartilhada, adaptados para os dois paradigmas.
 
   \vspace{0.3em}
   \begin{columns}[T]
@@ -591,14 +591,14 @@ while (!finished) {
     Apesar de simples, experimentos indicam que \textbf{execuções repetidas de um programa concorrente nem sempre executam diferentes \textit{SYN-sequences}}.
   \end{alertblock}
   \begin{block}{Alternativa explorada: inserir \textit{delays}}
-    Inserir \textit{delays} (ou comandos \textit{sleep}) em pontos específicos dos processos ou \textit{threads}, com o tempo determinado aleatoriamente [65, 73]. Força-se uma mudança de contexto, que afeta diretamente a ordem de execução e aumenta a probabilidade de que outras \textit{SYN-sequences} ocorram.
+    Inserir \textit{delays} (ou comandos \textit{sleep}) em pontos específicos dos processos ou \textit{threads}, com o tempo determinado aleatoriamente. Força-se uma mudança de contexto, que afeta diretamente a ordem de execução e aumenta a probabilidade de que outras \textit{SYN-sequences} ocorram.
   \end{block}
   Essas técnicas aumentam o número de diferentes \textit{SYN-sequences} executadas, entretanto \alert{algumas são executadas muitas vezes e algumas podem nunca ocorrer, tornando esse teste ineficiente}.
 \end{frame}
 
 \begin{frame}{9.5 Teste determinístico}
   \small
-  \textbf{Objetivo:} executar sequências de sincronizações específicas durante o teste [10]. Funciona assim:
+  \textbf{Objetivo:} executar sequências de sincronizações específicas durante o teste. Funciona assim:
   \begin{itemize}
     \item seleciona um conjunto de teste $(X, S)$, em que $X$ representa um dado de teste do programa concorrente $CP$ e $S$, uma sequência de sincronização de $CP$;
     \item compara a saída obtida com a esperada, analisando a \textbf{executabilidade} de $S$ com $X$.
@@ -627,7 +627,7 @@ while (!finished) {
       \end{block}
     \end{column}
     \begin{column}{0.62\textwidth}
-      \begin{alertblock}{Teste de alcançabilidade [27, 35]}
+      \begin{alertblock}{Teste de alcançabilidade}
         Abordagem \textbf{dinâmica}, capaz de executar todas as \textit{SYN-sequences} possíveis para dada entrada, sem análise estática. Execução \textbf{parcialmente determinística}: determinística até um ponto, depois não determinística. Dada uma \textit{SYN-sequence} parcial $S_1$, o programa executa uma $S_2$ da qual $S_1$ é prefixo. $S_2$ é analisada e as \textbf{condições de disputa} são identificadas, para gerar novas \textit{SYN-sequences}.
       \end{alertblock}
     \end{column}
@@ -644,7 +644,7 @@ while (!finished) {
   \scriptsize
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{block}{Souza et al. [62]: alcançabilidade + critérios}
+      \begin{block}{Souza et al.: alcançabilidade + critérios}
         Executar todas as sincronizações pode ser impraticável (tempo e custo). Abordagem híbrida: o \textbf{teste de alcançabilidade é usado juntamente com os critérios de teste}, e a cobertura dos critérios guia a evolução da alcançabilidade.
         \begin{itemize}\setlength{\itemsep}{1pt}
           \item O programa é executado não deterministicamente pelos casos de teste e as sincronizações cobertas são obtidas.
@@ -654,7 +654,7 @@ while (!finished) {
       \end{block}
     \end{column}
     \begin{column}{0.5\textwidth}
-      \begin{block}{Batista [4]: arquivos de rastro}
+      \begin{block}{Batista: arquivos de rastro}
         Algoritmos para gerar arquivos de rastro e executar deterministicamente programas Java com memória compartilhada (semáforos) e passagem de mensagens. Executam no nível de aplicação, sem privilégios de sistema.
         \begin{itemize}\setlength{\itemsep}{1pt}
           \item Toda execução (determinística ou não) gera um arquivo de rastro com as \textit{SYN-sequences} e os fluxos de controle e de dados.
@@ -691,7 +691,7 @@ while (!finished) {
     \end{column}
   \end{columns}
   \vspace{0.3em}
-  \textbf{DEMT (\textit{Deterministic Execution Mutation Testing}), Carver [8]:} (1) geram-se \textit{SYN-sequences} aleatórias por execução não determinística de $P$; resultado diferente do esperado: $P$ contém defeito. (2) Senão, geram-se os mutantes e aplica-se a execução determinística em cada um, com o par $(X, S)$. O mutante \textbf{morre} se não conseguir executar $S$ ou se apresentar resultado diferente do programa em teste.
+  \textbf{DEMT (\textit{Deterministic Execution Mutation Testing}), Carver:} (1) geram-se \textit{SYN-sequences} aleatórias por execução não determinística de $P$; resultado diferente do esperado: $P$ contém defeito. (2) Senão, geram-se os mutantes e aplica-se a execução determinística em cada um, com o par $(X, S)$. O mutante \textbf{morre} se não conseguir executar $S$ ou se apresentar resultado diferente do programa em teste.
 \end{frame}
 
 \begin{frame}{9.6 DEMT: o problema da executabilidade de $S$}
@@ -729,13 +729,13 @@ while (!finished) {
     \toprule
     \textbf{Autores} & \textbf{Contribuição} \\
     \midrule
-    Offutt et al. [41] & Três operadores para tarefas concorrentes em \textbf{Ada}, modificando \textit{accept}, \textit{entry} e \textit{select}. Calcula um conjunto aproximado $\Omega$, subconjunto dos resultados possíveis de $P(t)$, executando $P(t)$ várias vezes. $M$ é distinguido se produzir no mínimo um resultado $M(t) \notin \Omega$. \\
-    Silva-Barradas [56] & Operadores para os comandos de concorrência de \textbf{Ada} (\textit{accept}, \textit{entry}). \alert{Análise de mutantes comportamental}: considera a saída $t$ e a sequência de comandos executados $s$; duas execuções de $P$ com mesma entrada e sequência geram a mesma saída, $P(t, s)$. $M$ é distinguido se: 1) $M(t, s) \neq P(t, s)$; ou 2) $M$ não pode reproduzir $s$. \\
-    Delamaro et al. [16] & Operadores para concorrência e sincronização em \textbf{Java}; cobrem a maioria dos aspectos e geram poucos mutantes. Para o não determinismo, consideram [56]. \\
-    Delamaro [15] & Reproduz a execução por instrumentação, com \textit{record and playback}: grava a sequência de sincronização na primeira execução e a segue na reexecução. \\
-    Giacometti et al. [19] & Proposta inicial para passagem de mensagem em \textbf{PVM}: erros no fluxo de dados entre processos, no empacotamento de mensagens, na sincronização e no paralelismo. Indicam tratar o não determinismo como em [56]. \\
-    Bradbury et al. [7] & \textbf{Java (J2SE 5.0)}, cinco grupos: parâmetros de métodos concorrentes; ocorrência de chamadas (remover, substituir, trocar); palavras-chave (adicionar, remover); e regiões críticas (deslocar, expandir, diminuir, dividir). \\
-    Silva et al. [54] & Operadores para \textbf{MPI}, em três grupos: funções coletivas; funções ponto a ponto; e todas as funções MPI. \\
+    Offutt et al. & Três operadores para tarefas concorrentes em \textbf{Ada}, modificando \textit{accept}, \textit{entry} e \textit{select}. Calcula um conjunto aproximado $\Omega$, subconjunto dos resultados possíveis de $P(t)$, executando $P(t)$ várias vezes. $M$ é distinguido se produzir no mínimo um resultado $M(t) \notin \Omega$. \\
+    Silva-Barradas & Operadores para os comandos de concorrência de \textbf{Ada} (\textit{accept}, \textit{entry}). \alert{Análise de mutantes comportamental}: considera a saída $t$ e a sequência de comandos executados $s$; duas execuções de $P$ com mesma entrada e sequência geram a mesma saída, $P(t, s)$. $M$ é distinguido se: 1) $M(t, s) \neq P(t, s)$; ou 2) $M$ não pode reproduzir $s$. \\
+    Delamaro et al. & Operadores para concorrência e sincronização em \textbf{Java}; cobrem a maioria dos aspectos e geram poucos mutantes. Para o não determinismo, consideram. \\
+    Delamaro & Reproduz a execução por instrumentação, com \textit{record and playback}: grava a sequência de sincronização na primeira execução e a segue na reexecução. \\
+    Giacometti et al. & Proposta inicial para passagem de mensagem em \textbf{PVM}: erros no fluxo de dados entre processos, no empacotamento de mensagens, na sincronização e no paralelismo. Indicam tratar o não determinismo como em. \\
+    Bradbury et al. & \textbf{Java (J2SE 5.0)}, cinco grupos: parâmetros de métodos concorrentes; ocorrência de chamadas (remover, substituir, trocar); palavras-chave (adicionar, remover); e regiões críticas (deslocar, expandir, diminuir, dividir). \\
+    Silva et al. & Operadores para \textbf{MPI}, em três grupos: funções coletivas; funções ponto a ponto; e todas as funções MPI. \\
     \bottomrule
   \end{tabular}
 \end{frame}
@@ -744,18 +744,18 @@ while (!finished) {
   \scriptsize
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{block}{DEMT adaptado, Silva et al. [53]}
+      \begin{block}{DEMT adaptado, Silva et al.}
         Emprega o teste determinístico (DET) e o teste de alcançabilidade:
         \begin{itemize}\setlength{\itemsep}{1pt}
           \item alcançabilidade gera todas as \textit{SYN-sequences} a partir de $X$; novas entradas são adicionadas conforme é preciso melhorar o escore de mutação;
           \item o teste determinístico força cada mutante com cada \textit{SYN-sequence} do original;
           \item o mutante \textbf{morre} se não executa a sequência ou apresenta resultado diferente do original.
         \end{itemize}
-        \alert{Problemas:} (1) pode não ser possível matar alguns mutantes, pois pode ser necessária uma $S$ executável para o mutante e não para $P$ (como em Carver [8]); (2) forçar os mutantes a reproduzir a execução do original \textbf{não é efetivo}: grande parte morre por não conseguir exercitar a sequência do original.
+        \alert{Problemas:} (1) pode não ser possível matar alguns mutantes, pois pode ser necessária uma $S$ executável para o mutante e não para $P$ (como em Carver); (2) forçar os mutantes a reproduzir a execução do original \textbf{não é efetivo}: grande parte morre por não conseguir exercitar a sequência do original.
       \end{block}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{block}{MET, Silva et al. [55], inspirado em Offutt [41]}
+      \begin{block}{MET, Silva et al., inspirado em Offutt}
         \begin{itemize}\setlength{\itemsep}{1pt}
           \item o teste de alcançabilidade gera todas as sequências a partir de $X$;
           \item cada mutante é executado \textbf{não deterministicamente} com o caso de teste, e a saída é comparada ao \textbf{conjunto de saídas} do original;
@@ -785,17 +785,17 @@ while (!finished) {
     \toprule
     \textbf{Técnica} & \textbf{Ferramentas citadas no texto} \\
     \midrule
-    Estrutural (9.7.1) & \textbf{ValiPar} [64] (critérios da Seção 9.4), instanciada em \textbf{ValiPVM}, \textbf{ValiMPI}, \textbf{ValiPthread} e \textbf{ValiJava}; \textbf{STEPS} [33], \textbf{Dellapasta} [74]; \textbf{MonitoringTool} [29] (critério \textit{k-tuplas de comandos de concorrência}, em C). \\
-    Mutação (9.7.2) & \textbf{MutMut} [20], \textbf{ConMan} [7], \textbf{CCmutator} [34] (\textit{PThreads}), \textbf{Comutation} [21] (mutação seletiva), \textbf{ValiMut} [55] (MPI, com MET adaptada). \\
-    Baseada em modelos (9.7.3) & Verificação de modelos: \textbf{Inspect} [75], \textbf{Magic} [11], \textbf{SPIN} [25], \textbf{MPISpin} [52], \textbf{Bandera} [17], \textbf{CHESS} [38]; \textbf{TSG} [9] (Ada). \\
-    Condições de disputa e \textit{deadlock} (9.7.4) & \textbf{MultiRace} [46], \textbf{Carisma} [76], \textbf{RaceZ} [51], \textbf{MPIRace-Check} [44]; \textit{deadlock}: \textbf{Gadara}, \textbf{Marmot}, \textbf{UPC-Check} [71, 31, 14]; \textbf{Javapathfinder -- JPF} [26]. \\
-    Determinístico (9.7.5) & \textbf{Dejavu} [12], \textbf{Dthreads} [68], \textbf{SPY Layer} [5], \textbf{BugNet} [39]. \\
-    Execução simbólica (9.7.6) & \textbf{MultiOtter} [69]; \textbf{LCT} [30] e \textbf{Jcute} [50] (\textit{Concolic testing}). \\
+    Estrutural (9.7.1) & \textbf{ValiPar} (critérios da Seção 9.4), instanciada em \textbf{ValiPVM}, \textbf{ValiMPI}, \textbf{ValiPthread} e \textbf{ValiJava}; \textbf{STEPS}, \textbf{Dellapasta}; \textbf{MonitoringTool} (critério \textit{k-tuplas de comandos de concorrência}, em C). \\
+    Mutação (9.7.2) & \textbf{MutMut}, \textbf{ConMan}, \textbf{CCmutator} (\textit{PThreads}), \textbf{Comutation} (mutação seletiva), \textbf{ValiMut} (MPI, com MET adaptada). \\
+    Baseada em modelos (9.7.3) & Verificação de modelos: \textbf{Inspect}, \textbf{Magic}, \textbf{SPIN}, \textbf{MPISpin}, \textbf{Bandera}, \textbf{CHESS}; \textbf{TSG} (Ada). \\
+    Condições de disputa e \textit{deadlock} (9.7.4) & \textbf{MultiRace}, \textbf{Carisma}, \textbf{RaceZ}, \textbf{MPIRace-Check}; \textit{deadlock}: \textbf{Gadara}, \textbf{Marmot}, \textbf{UPC-Check}; \textbf{Javapathfinder -- JPF}. \\
+    Determinístico (9.7.5) & \textbf{Dejavu}, \textbf{Dthreads}, \textbf{SPY Layer}, \textbf{BugNet}. \\
+    Execução simbólica (9.7.6) & \textbf{MultiOtter}; \textbf{LCT} e \textbf{Jcute} (\textit{Concolic testing}). \\
     \bottomrule
   \end{tabular}
 
   \vspace{0.3em}
-  \alert{Nível de maturidade:} revisões da literatura [37, 1] mostram que grande parte das ferramentas são apenas \textbf{provas de conceito} propostas na academia. Ferramentas de apoio ao teste de software concorrente em escala industrial ainda são escassas.
+  \alert{Nível de maturidade:} revisões da literatura mostram que grande parte das ferramentas são apenas \textbf{provas de conceito} propostas na academia. Ferramentas de apoio ao teste de software concorrente em escala industrial ainda são escassas.
 \end{frame}
 
 \begin{frame}{9.8 Considerações finais}
