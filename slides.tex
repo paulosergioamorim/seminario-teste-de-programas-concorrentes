@@ -315,12 +315,9 @@ while (!finished) {
   \vspace{0.3em}
   \begin{itemize}
     \item O acesso a \texttt{myMaterial} (linha 37 do Programa 9.2) não é protegido por semáforo e pode ter \textbf{condição de disputa} com o acesso concorrente da linha 14 do Programa 9.3.
-    \item Mas o repositório \textbf{pode ou não} ser compartilhado entre as \textit{threads} de \textit{factory}, conforme o resultado da estrutura condicional da linha 20 do Programa 9.2 (\textit{texto do livro}).
+    \item Mas o repositório \textbf{pode ou não} ser compartilhado entre as \textit{threads} de \textit{factory}, conforme o resultado da estrutura condicional da linha 21 do Programa 9.2 (\textit{texto do livro}).
     \item O decremento de \texttt{myMaterial} só falha se \textbf{a condição for verdadeira} (repositório compartilhado) \textbf{e, somente então, houver acesso concorrente} nas duas linhas.
   \end{itemize}
-
-  \vfill
-  {\scriptsize Observação: na listagem impressa do Programa 9.2, a estrutura condicional \texttt{if (amount < 500)} está na linha 21.}
 \end{frame}
 
 \begin{frame}{9.3 Tabela 9.1: principais tipos de erros em programas concorrentes}
