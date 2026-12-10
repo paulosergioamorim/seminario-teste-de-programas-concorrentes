@@ -691,7 +691,10 @@ while (!finished) {
     \end{column}
   \end{columns}
   \vspace{0.3em}
-  \textbf{DEMT (\textit{Deterministic Execution Mutation Testing}), Carver:} (1) geram-se \textit{SYN-sequences} aleatórias por execução não determinística de $P$; resultado diferente do esperado: $P$ contém defeito. (2) Senão, geram-se os mutantes e aplica-se a execução determinística em cada um, com o par $(X, S)$. O mutante \textbf{morre} se não conseguir executar $S$ ou se apresentar resultado diferente do programa em teste.
+  \textbf{DEMT (\emph{Deterministic Execution Mutation Testing}), Carver:}
+  (1) executa $P$ não deterministicamente; saída errada indica defeito em $P$.
+  (2) Senão, executa cada mutante deterministicamente com $(X, S)$.
+  O mutante \textbf{morre} se não executar $S$ ou se o resultado diferir do de $P$.
 \end{frame}
 
 \begin{frame}{9.6 DEMT: o problema da executabilidade de $S$}
@@ -731,9 +734,9 @@ while (!finished) {
     \midrule
     Offutt et al. & Três operadores para tarefas concorrentes em \textbf{Ada}, modificando \textit{accept}, \textit{entry} e \textit{select}. Calcula um conjunto aproximado $\Omega$, subconjunto dos resultados possíveis de $P(t)$, executando $P(t)$ várias vezes. $M$ é distinguido se produzir no mínimo um resultado $M(t) \notin \Omega$. \\
     Silva-Barradas & Operadores para os comandos de concorrência de \textbf{Ada} (\textit{accept}, \textit{entry}). \alert{Análise de mutantes comportamental}: considera a saída $t$ e a sequência de comandos executados $s$; duas execuções de $P$ com mesma entrada e sequência geram a mesma saída, $P(t, s)$. $M$ é distinguido se: 1) $M(t, s) \neq P(t, s)$; ou 2) $M$ não pode reproduzir $s$. \\
-    Delamaro et al. & Operadores para concorrência e sincronização em \textbf{Java}; cobrem a maioria dos aspectos e geram poucos mutantes. Para o não determinismo, consideram. \\
+    Delamaro et al. & Operadores para concorrência e sincronização em \textbf{Java}; cobrem a maioria dos aspectos e geram poucos mutantes. Para o não determinismo, consideram a proposta de Silva-Barradas. \\
     Delamaro & Reproduz a execução por instrumentação, com \textit{record and playback}: grava a sequência de sincronização na primeira execução e a segue na reexecução. \\
-    Giacometti et al. & Proposta inicial para passagem de mensagem em \textbf{PVM}: erros no fluxo de dados entre processos, no empacotamento de mensagens, na sincronização e no paralelismo. Indicam tratar o não determinismo como em. \\
+    Giacometti et al. & Proposta inicial para passagem de mensagem em \textbf{PVM}: erros no fluxo de dados entre processos, no empacotamento de mensagens, na sincronização e no paralelismo. Indicam tratar o não determinismo como na proposta de Silva-Barradas. \\
     Bradbury et al. & \textbf{Java (J2SE 5.0)}, cinco grupos: parâmetros de métodos concorrentes; ocorrência de chamadas (remover, substituir, trocar); palavras-chave (adicionar, remover); e regiões críticas (deslocar, expandir, diminuir, dividir). \\
     Silva et al. & Operadores para \textbf{MPI}, em três grupos: funções coletivas; funções ponto a ponto; e todas as funções MPI. \\
     \bottomrule
